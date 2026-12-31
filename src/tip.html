@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>InMeeting guidance</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <!-- The guidance overlay: one short line over the meeting. Clicks pass through it.
+       The text is one of the user's own tips, sent by the main process. -->
+  <body class="flex h-screen items-end justify-center p-3 font-sans text-white select-none">
+    <p id="tip" class="rounded-2xl bg-brand-deep/80 px-7 py-4 text-center text-2xl font-semibold backdrop-blur empty:hidden"></p>
+    <script src="tip.js"></script>
+  </body>
+</html>

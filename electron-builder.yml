@@ -1,0 +1,27 @@
+# Makes the Mac installer: pnpm pack. The result lands in release/.
+appId: app.inmeeting.desktop
+productName: InMeeting
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+mac:
+  artifactName: InMeeting-mac.${ext}
+  # Flat jay at the small sizes, 3D picture at the large ones. Made by: pnpm icon.
+  icon: assets/icon.icns
+  category: public.app-category.business
+  target:
+    - target: dmg
+      arch: [arm64]
+  # No Apple Developer account yet, so the app is signed for this computer only.
+  # People who download it must allow it by hand until it is signed and notarized.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  extendInfo:
+    NSMicrophoneUsageDescription: InMeeting records your voice in the meetings you choose to record.
+    NSAudioCaptureUsageDescription: InMeeting records the sound of the meetings you choose to record.
+    NSAppleEventsUsageDescription: InMeeting looks at your browser's open tabs to notice when a meeting starts.
+dmg:
+  sign: false

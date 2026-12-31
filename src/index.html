@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src file:; img-src file:" />
+    <title>InMeeting</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <!-- One window with two views. The script shows one and hides the other, and the main
+       process resizes the window to match. Controls that exist in both views share a
+       data-role, and the script updates every copy. -->
+  <body class="font-sans select-none">
+    <!-- Small view: a see-through card that floats above the meeting. -->
+    <main id="small" class="drag m-2 rounded-2xl bg-brand-deep/85 p-4 text-white backdrop-blur" hidden>
+      <div class="flex items-center justify-between">
+        <p class="flex items-center gap-2 text-sm font-semibold">
+          <span data-role="dot" class="size-2.5 rounded-full bg-current opacity-40"></span>
+          <span data-role="status">Ready</span>
+        </p>
+        <div class="flex items-center gap-2">
+          <p data-role="clock" class="text-sm tabular-nums opacity-80">00:00</p>
+          <button data-role="quit" aria-label="Quit InMeeting" title="Quit InMeeting" class="no-drag -my-2 -mr-2 flex size-11 items-center justify-center rounded-lg text-2xl leading-none opacity-80 hover:bg-white/15 hover:opacity-100">&times;</button>
+        </div>
+      </div>
+      <div class="mt-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 text-xs opacity-80">
+        <span>You</span>
+        <meter data-role="mic" class="h-2 w-full" min="0" max="1" value="0"></meter>
+        <span>Others</span>
+        <meter data-role="others" class="h-2 w-full" min="0" max="1" value="0"></meter>
+      </div>
+      <p data-role="note" class="mt-2 min-h-8 text-xs opacity-80"></p>
+      <div class="no-drag mt-2 flex gap-2">
+        <button data-role="toggle" class="h-11 flex-1 rounded-lg bg-brass text-base font-bold text-brand-deep">Record</button>
+        <button data-role="tip" class="h-11 rounded-lg border border-white/40 px-3 text-sm">Show tip</button>
+        <button data-role="open" class="h-11 rounded-lg border border-white/40 px-3 text-sm">Expand</button>
+      </div>
+    </main>
+
+    <!-- Full view: the controls on top, the recording history below. -->
+    <div id="full" class="flex h-screen flex-col overflow-hidden rounded-xl border border-line bg-paper text-ink">
+      <header class="drag flex items-center gap-3 border-b border-line px-4 py-3">
+        <p class="flex shrink-0 items-center gap-2 text-xl font-extrabold whitespace-nowrap text-brand-deep"><img src="mark.svg" alt="" width="26" height="32" class="h-8 w-auto" /><span><span class="text-jay">In</span>Meeting</span></p>
+        <nav class="no-drag flex gap-1">
+          <button data-screen="recordings" class="h-11 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap">Recordings</button>
+          <button data-screen="tips" class="h-11 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap">Your tips</button>
+          <button data-screen="settings" class="h-11 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap">Settings</button>
+        </nav>
+        <p class="flex items-center gap-2 text-base font-semibold">
+          <span data-role="dot" class="size-2.5 rounded-full bg-current opacity-40"></span>
+          <span data-role="status">Ready</span>
+          <span data-role="clock" class="tabular-nums text-ink-soft">00:00</span>
+        </p>
+        <div class="grid w-24 grid-cols-[auto_1fr] items-center gap-x-2 text-xs text-ink-soft">
+          <span>You</span>
+          <meter data-role="mic" class="h-2 w-full" min="0" max="1" value="0"></meter>
+          <span>Others</span>
+          <meter data-role="others" class="h-2 w-full" min="0" max="1" value="0"></meter>
+        </div>
+        <div class="no-drag ml-auto flex gap-2">
+          <button data-role="toggle" class="h-11 rounded-lg bg-brand px-7 text-base font-bold text-white">Record</button>
+          <button data-role="tip" class="h-11 rounded-lg border border-line px-3 text-sm whitespace-nowrap">Show tip</button>
+          <button data-role="shrink" class="h-11 rounded-lg border border-line px-3 text-sm whitespace-nowrap">Mini view</button>
+          <button data-role="quit" class="h-11 rounded-lg border border-line px-3 text-sm whitespace-nowrap">Quit</button>
+        </div>
+      </header>
+      <p data-role="note" class="border-b border-line px-5 py-2 text-sm text-ink-soft empty:hidden"></p>
+
+      <div id="screen-recordings" class="flex min-h-0 flex-1">
+        <aside class="flex w-80 shrink-0 flex-col border-r border-line">
+          <h1 class="px-5 pt-5 pb-3 text-xl font-bold">Recordings</h1>
+          <ul id="list" class="flex-1 space-y-1 overflow-y-auto px-3 pb-3"></ul>
+        </aside>
+        <section class="flex min-w-0 flex-1 flex-col p-6">
+          <p id="empty" class="m-auto max-w-sm text-center text-lg text-ink-soft">
+            No recordings yet. Press Record to make the first one.
+          </p>
+          <div id="player" class="flex min-h-0 flex-1 flex-col" hidden>
+            <h2 id="title" class="text-xl font-bold"></h2>
+            <p id="meta" class="mt-1 text-sm text-ink-soft"></p>
+            <video id="video" class="mt-4 min-h-0 flex-1 rounded-xl bg-ink" controls></video>
+            <p id="missing" class="m-auto text-lg text-ink-soft" hidden>This file was moved or deleted.</p>
+            <div class="mt-4 flex gap-2">
+              <button id="delete" class="h-11 rounded-lg border border-line px-4 text-base text-recording">Delete</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Your tips: the lines shown over the meeting. -->
+      <section id="screen-tips" class="flex min-h-0 flex-1 flex-col p-8" hidden>
+        <h1 class="text-xl font-bold">Your tips</h1>
+        <p class="mt-2 max-w-2xl text-base text-ink-soft">
+          Write the lines you want to see during a meeting, one on each line. While you record, they appear
+          over the call one at a time and change every 20 seconds. Keep each one short.
+        </p>
+        <textarea
+          id="tips-text"
+          class="mt-4 min-h-0 w-full max-w-2xl flex-1 resize-none rounded-xl border border-line bg-white p-4 text-lg select-text"
+          spellcheck="true"
+        ></textarea>
+        <div class="mt-4 flex items-center gap-4">
+          <button id="tips-save" class="h-11 rounded-lg bg-brand px-7 text-base font-bold text-white">Save tips</button>
+          <p id="tips-saved" class="text-base text-ink-soft"></p>
+        </div>
+      </section>
+
+      <section id="screen-settings" class="flex min-h-0 flex-1 flex-col p-8" hidden>
+        <h1 class="text-xl font-bold">Settings</h1>
+        <label class="mt-5 flex min-h-11 max-w-2xl cursor-pointer items-start gap-4">
+          <input id="auto-record" type="checkbox" class="mt-1 size-6 shrink-0 accent-brand" />
+          <span>
+            <span class="block text-lg font-semibold">Start recording when a meeting begins</span>
+            <span class="mt-1 block text-base text-ink-soft">
+              When a Zoom or Google Meet call starts, the window picker opens by itself. Choose the meeting
+              window and recording begins. It stops when the meeting ends. To notice Google Meet, your Mac
+              asks once to let this app see which tabs your browser has open.
+            </span>
+          </span>
+        </label>
+      </section>
+    </div>
+    <!-- Asks before deleting. The title names the recording. -->
+    <dialog id="confirm" class="m-auto w-full max-w-md rounded-xl bg-paper p-6 text-ink backdrop:bg-ink/50">
+      <h2 id="confirm-title" class="text-xl font-bold"></h2>
+      <p class="mt-2 text-base text-ink-soft">The recording moves to the Trash on this computer.</p>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="confirm-cancel" class="h-11 rounded-lg border border-line px-4 text-base">Cancel</button>
+        <button id="confirm-delete" class="h-11 rounded-lg bg-recording px-5 text-base font-bold text-white">Delete</button>
+      </div>
+    </dialog>
+    <script src="renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "./theme.css";
+
+@source "./index.html";
+@source "./tip.html";
+@source "./pledge.html";
+@source "./renderer.ts";
+@source "./history.ts";
+@source "./tips.ts";
+
+/* The window itself is see-through: only the card is painted. */
+html,
+body {
+  background: transparent;
+}
+
+/* Dragging the card moves the window. Controls inside must opt out. */
+@utility drag {
+  -webkit-app-region: drag;
+}
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}

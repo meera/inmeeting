@@ -1,0 +1,39 @@
+/* Shared by the landing pages (web) and the app. Change brand colors here only. */
+/* InMeeting has its own look: navy, cream and the blue of the jay in the icon. */
+@theme {
+  --font-sans: "Inter Variable", Arial, sans-serif;
+
+  --color-brand: #1f2f44;
+  --color-brand-dark: #141f2e;
+  --color-brand-deep: #141f2e;
+  --color-brand-light: #f3ead9;
+  --color-jay: #3f6fb0;
+  --color-brass: #c9a25a;
+  /* Darker brass: brass text on cream or paper, where the normal one is too pale. */
+  --color-brass-deep: #9a7730;
+  /* Brighter than brass: only for the main button on navy. */
+  --color-gold: #f2b43c;
+  --color-paper: #fbf8f2;
+  --color-ink: #333333;
+  --color-ink-soft: #5f6368;
+  --color-line: #ddd5c6;
+  --color-recording: #cd1f1d;
+
+  /* Names the shadcn components expect. */
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink);
+  --color-primary: var(--color-brand);
+  --color-primary-foreground: #ffffff;
+  --color-destructive: var(--color-recording);
+  --color-border: var(--color-line);
+  --color-ring: var(--color-brand-dark);
+
+  --animate-settle: settle 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s both;
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+}
