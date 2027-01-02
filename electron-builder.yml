@@ -1,4 +1,4 @@
-# Makes the Mac installer: pnpm pack. The result lands in release/.
+# Makes the Mac installer: pnpm run pack. The result lands in release/.
 appId: app.inmeeting.desktop
 productName: InMeeting
 directories:

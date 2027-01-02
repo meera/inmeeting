@@ -1,62 +1,53 @@
-# InMeeting
+<p align="center">
+  <img src="assets/mark.svg" alt="The InMeeting blue jay" width="120">
+</p>
 
-**Your meetings, recorded on your own computer. And every line of the code, here for you to read.**
+<h1 align="center">InMeeting</h1>
 
-InMeeting is a desktop app that keeps a record of your calls. It is made by [InMeeting](https://inmeeting.app), a small team of indie developers. We earn money only when people pay for a plan, and we will not sell your data.
+<p align="center"><strong>Record your meetings and keep a private copy on your own computer.</strong></p>
 
-## Why the code is public
+<p align="center"><a href="https://github.com/meera/inmeeting/releases/latest/download/InMeeting-mac.dmg"><strong>Download for Mac</strong></a> (Apple Silicon)</p>
 
-An app that records your calls asks for a lot of trust. We do not think you should have to take our word for it.
+<!-- Demo clip goes here: on github.com, edit this file and drag the video in. -->
 
-So here is the whole app, exactly as we ship it. Nothing is held back in a second, private version.
+## What is InMeeting?
 
-- **Read it.** See for yourself what happens to your recordings, and what does not.
-- **Build it.** Compile the app from this code and run your own copy. The steps are below, and they take a few minutes.
-- **Start from it.** Building your own recorder? You do not have to begin with an empty page. Begin with ours.
+InMeeting is a desktop app that records a meeting on your computer: a Zoom call, a Google Meet, a WhatsApp call, or any other window where people talk.
 
-Trust is the most important thing we can have with you. We know it is not given. We hope to earn it.
+- **Video and audio.** It records the meeting window, the voices of the other people, and your own microphone, into one video file.
+- **Private.** The recording stays on your computer. Nothing is sent anywhere.
+- **Nothing joins the call.** There is no bot in the meeting. The recording happens on your side.
+- **Your talking points on screen.** Write them before the call. They show in a small line over the meeting, one at a time, so you can keep your eyes on the people.
 
-## Not a coder?
+Every recording is kept in the app, ready to watch back. It runs on Apple Silicon Macs, and is made by [InMeeting](https://inmeeting.app), a small team of indie developers.
 
-You do not need to read a line of this to benefit from it. When the code is open, anyone who knows how can check it, and that keeps us honest for everyone.
+## How to record
 
-Any installer we offer on [inmeeting.app](https://inmeeting.app) is built from this same code.
+1. Start or join your call.
+2. Press **Record** in InMeeting.
+3. Your Mac opens its window picker. Choose the window that shows the call.
+4. Press **Stop** when the call ends. The recording is in **Recordings**.
 
-## What it does today
+- **Zoom.** InMeeting notices the meeting and opens the picker for you, in the Zoom app and in a browser. Ending the meeting stops the recording.
+- **Google Meet.** The same, in Chrome, Safari or another browser. The first time, your Mac asks whether InMeeting may see which page the browser has open. That is how it knows a meeting has started.
+- **WhatsApp and other apps.** Press **Record** yourself, then choose the call window.
 
-InMeeting is young, and we would rather tell you plainly where it stands. It runs on Apple Silicon Macs.
+## Before you record
 
-- **Records one meeting window.** You pick the window in your Mac's own picker. The app never asks for your whole screen.
-- **Notices your meetings.** When a Zoom or Google Meet call starts, it offers to record. You can turn this off in Settings.
-- **Keeps your history.** Every recording is there to watch back.
-- **Shows your own notes.** A small line over the call, one note at a time, so your talking points stay in view.
+- Recording other people comes with rules. Read [Record with permission](RECORDING.md) before your first call.
+- Your Mac stops a newly downloaded app once. Open System Settings, go to Privacy & Security, and press **Open Anyway** next to InMeeting.
+- The first time you record, your Mac asks you to allow the microphone and the computer's sound. Say yes to both, once.
+- Prefer to start every recording yourself? Turn off "Start recording when a meeting begins" in **Settings**.
+- The card and the tips line are ordinary windows. Other people see them if you share your whole screen.
+- Deleting a recording moves it to the Trash.
 
-Still to come, and not built yet:
+## This is an open source project
 
-- A transcript made on your own computer.
-- Sync with an InMeeting account. It will be your choice, off until you sign in, and its code will be here too.
+Want a meeting recorder of your own? Do not vibe code one from an empty page. Clone this repo and hand it to Claude, Codex, or whichever coding assistant you use. It is a good starting point: the recording, the permissions and the history already work.
 
-## Your recordings stay with you
+If you make it better, send the change back. We welcome pull requests.
 
-They live in the app's own data folder on your computer. Nothing is sent anywhere. Each recording has one tidy folder:
-
-```
-media/<recording id>/
-  original.mp4   the recording as it was made
-  poster.jpg     a large still picture
-  thumb.jpg      a small still picture
-  meta.json      what is in the folder
-```
-
-Your history and settings are one SQLite file next to it. Deleting a recording moves its folder to the Trash.
-
-## Record with respect
-
-Before the first recording, the app asks you for a promise: tell everyone on the call, and record only if all agree. In many places the law requires it. Everywhere, it is the right thing to do.
-
-If you build on this code, please keep that screen.
-
-One thing to know: the card and the notes line are ordinary windows. Other people see them when you share your whole screen.
+This is the whole app, exactly as we ship it, and any installer we offer on [inmeeting.app](https://inmeeting.app) is built from this same code. An app that records your calls asks for trust. We know it is not given. We hope to earn it.
 
 ## Build it yourself
 
@@ -69,9 +60,7 @@ pnpm dev
 
 `pnpm dev` builds the app and opens it. On macOS it must start this way, or the permission prompts name your terminal and recording fails. What the app prints goes to `dist/app.log`.
 
-`pnpm pack` builds an installer into `release/`, signed for your computer only.
-
-## Find your way around
+`pnpm run pack` builds an installer into `release/`, signed for your computer only.
 
 | File | What it does |
 |---|---|
@@ -81,13 +70,9 @@ pnpm dev
 | `src/renderer.ts` | The screen you see |
 | `src/pledge.html` | The promise to tell people |
 
-## Join in
+## How to submit changes
 
-You are welcome here. Found a bug, have an idea, or want to add something? Open an issue or send a pull request. We read every one.
-
-One honest note on how it works: we develop the app in our own working repository and publish it here. So we carry your change over there by hand, and it returns here with the next update, with your name on it.
-
-## License
+You are welcome here. Found a bug, have an idea, or want to add something? Open an issue or send a pull request. We read every one.## License
 
 The code is under the GNU Affero General Public License, version 3 (see `LICENSE`). In short: use it, change it, share it. If you give your version to other people, give them its code too, so the next person gets the same freedom you did.
 
