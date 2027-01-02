@@ -7,7 +7,7 @@
 // Each recording has one folder, `media/<recording id>/`, laid out as
 // the README describes: fixed file names, and a meta.json that
 // lists what is inside. Today that is the recording as it was made (`original.mp4`), a
-// poster and a thumbnail. The streaming qualities and the transcript are added later,
+// poster, a thumbnail and the transcript files. The streaming qualities are added later,
 // as new files in the same folder.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
@@ -26,7 +26,20 @@ type Row = {
   height: number | null;
   created_at: string;
   deleted_at: string | null;
+  /** "screen-recording" for one made by this app, "file" for one the user added. */
+  source: string;
 };
+
+/** The file kinds the user can add, each with its type. Anything else is refused. */
+export const FILE_TYPES: Record<string, string> = {
+  ".mp4": "video/mp4",
+  ".mov": "video/quicktime",
+  ".webm": "video/webm",
+  ".m4a": "audio/mp4",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+};
+const typeOf = (fileName: string) => FILE_TYPES[extname(fileName).toLowerCase()] ?? "video/mp4";
 type MetaFile = { role: string; file: string; type: string; bytes?: number; width?: number; height?: number };
 
 let db: DatabaseSync;
@@ -45,7 +58,8 @@ const TABLE = `
     height INTEGER,
     created_at TEXT NOT NULL,
     synced_at TEXT,
-    deleted_at TEXT
+    deleted_at TEXT,
+    source TEXT NOT NULL DEFAULT 'screen-recording'
   );
   CREATE INDEX recording_created_idx ON recording (created_at);
 `;
@@ -68,7 +82,7 @@ export function openDb(path: string, media: string) {
   if (user_version === 0) {
     // `synced_at` stays empty until cloud sync exists. `deleted_at` hides a row without
     // losing the fact that it existed, which sync will need.
-    db.exec(`${TABLE} CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL); PRAGMA user_version = 2;`);
+    db.exec(`${TABLE} CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL); PRAGMA user_version = 3;`);
   } else if (user_version === 1) {
     // Version 1 kept each recording as a loose file in Movies/inmeeting and stored its
     // full path. Move every file into its own media folder.
@@ -86,7 +100,10 @@ export function openDb(path: string, media: string) {
       insert.run(row.id, row.title, fileName, row.size_bytes, row.duration_seconds, row.created_at, row.deleted_at);
       if (!row.deleted_at) writeMeta(row.id);
     }
-    db.exec("DROP TABLE recording_v1; PRAGMA user_version = 2;");
+    db.exec("DROP TABLE recording_v1; PRAGMA user_version = 3;");
+  } else if (user_version === 2) {
+    // Version 3 knows where a recording came from: made here, or added from a file.
+    db.exec("ALTER TABLE recording ADD COLUMN source TEXT NOT NULL DEFAULT 'screen-recording'; PRAGMA user_version = 3;");
   }
 }
 
@@ -98,12 +115,20 @@ export function newRecordingId(createdAt: Date) {
 }
 
 /** Adds a finished recording, whose file is already in its media folder, to the history. */
-export function addRecording(id: string, fileName: string, durationSeconds: number | null, createdAt: Date) {
+export function addRecording(id: string, fileName: string, durationSeconds: number | null, createdAt: Date, added?: { title: string }) {
   const day = createdAt.toLocaleString("en-US", { month: "short", day: "numeric" });
   const time = createdAt.toLocaleString("en-US", { hour: "numeric", minute: "2-digit" });
   db.prepare(
-    "INSERT INTO recording (id, title, file_name, size_bytes, duration_seconds, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(id, `Meeting, ${day}, ${time}`, fileName, statSync(join(folderOf(id), fileName)).size, durationSeconds, createdAt.toISOString());
+    "INSERT INTO recording (id, title, file_name, size_bytes, duration_seconds, created_at, source) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(
+    id,
+    added?.title ?? `Meeting, ${day}, ${time}`,
+    fileName,
+    statSync(join(folderOf(id), fileName)).size,
+    durationSeconds,
+    createdAt.toISOString(),
+    added ? "file" : "screen-recording",
+  );
   writeMeta(id);
 }
 
@@ -143,24 +168,44 @@ function writeMeta(id: string, poster?: { width: number; height: number }) {
     {
       role: "original",
       file: r.file_name,
-      type: r.file_name.endsWith(".webm") ? "video/webm" : "video/mp4",
+      type: typeOf(r.file_name),
       bytes: r.size_bytes,
       ...(r.width && r.height ? { width: r.width, height: r.height } : {}),
     },
   ];
   if (existsSync(join(folder, "poster.jpg"))) files.push({ role: "poster", file: "poster.jpg", type: "image/jpeg", ...poster });
   if (existsSync(join(folder, "thumb.jpg"))) files.push({ role: "thumb", file: "thumb.jpg", type: "image/jpeg", width: 640, height: 360 });
+  for (const [file, type] of TRANSCRIPT_FILES) if (existsSync(join(folder, file))) files.push({ role: "transcript", file, type });
   const meta = {
     version: 1,
     id,
-    kind: "video",
-    source: "screen-recording",
+    kind: typeOf(r.file_name).startsWith("audio") ? "audio" : "video",
+    source: r.source,
     name: id.split("_").slice(1, -1).join("_"),
     createdAt: r.created_at,
     durationSeconds: r.duration_seconds,
     files,
   };
   writeFileSync(path, `${JSON.stringify(meta, null, 2)}\n`);
+}
+
+const TRANSCRIPT_FILES = [
+  ["transcript.json", "application/json"],
+  ["transcript.paragraphs.json", "application/json"],
+  ["transcript.txt", "text/plain"],
+  ["transcript.srt", "application/x-subrip"],
+  ["transcript.vtt", "text/vtt"],
+] as const;
+
+/** Lists a new transcript in meta.json. */
+export function noteTranscript(id: string) {
+  writeMeta(id);
+}
+
+/** The recording's video file, or null when the recording is not known. */
+export function videoPath(id: string): string | null {
+  const r = row(id);
+  return r ? join(folderOf(id), r.file_name) : null;
 }
 
 /** Saves the poster and thumbnail the page made from a frame of the video. */
@@ -172,7 +217,7 @@ export function saveImages(id: string, poster: ArrayBuffer, thumb: ArrayBuffer, 
   writeMeta(id, { width: sizes.posterWidth, height: sizes.posterHeight });
 }
 
-export function listRecordings(): Recording[] {
+export function listRecordings(): Omit<Recording, "transcript">[] {
   const rows = db.prepare("SELECT * FROM recording WHERE deleted_at IS NULL ORDER BY created_at DESC").all() as unknown as Row[];
   return rows.map((r) => {
     const folder = folderOf(r.id);
@@ -186,6 +231,8 @@ export function listRecordings(): Recording[] {
       sizeBytes: r.size_bytes,
       durationSeconds: r.duration_seconds,
       missing: !existsSync(join(folder, r.file_name)),
+      kind: typeOf(r.file_name).startsWith("audio") ? ("audio" as const) : ("video" as const),
+      added: r.source === "file",
     };
   });
 }

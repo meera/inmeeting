@@ -9,7 +9,8 @@
     "build": "tsx scripts/build.ts",
     "dev": "pnpm build && tsx scripts/start.ts",
     "check": "tsc --noEmit",
-    "pack": "pnpm build && electron-builder --mac",
+    "models": "tsx scripts/fetch-models.ts",
+    "pack": "pnpm build && pnpm models && electron-builder --mac",
     "icon": "tsx scripts/make-icon.ts"
   },
   "devDependencies": {
@@ -29,5 +30,8 @@
   "author": "InMeeting",
   "license": "AGPL-3.0-only",
   "homepage": "https://inmeeting.app",
-  "repository": "github:meera/inmeeting"
+  "repository": "github:meera/inmeeting",
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.4"
+  }
 }

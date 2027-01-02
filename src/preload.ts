@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { Bridge } from "./bridge";
 
 const bridge: Bridge = {
@@ -23,6 +23,22 @@ const bridge: Bridge = {
   openPledge: () => ipcRenderer.invoke("pledge-open"),
   acceptPledge: () => ipcRenderer.invoke("pledge-accept"),
   showTip: (visible) => ipcRenderer.invoke("tip-show", visible),
+  // A dropped file carries its place on the disk, which only this side may read.
+  addFiles: (files) => ipcRenderer.invoke("recordings-add", files?.map((file) => webUtils.getPathForFile(file))),
+  writeSound: (name, chunk) => ipcRenderer.send("sound-chunk", name, chunk),
+  startTranscript: (id) => ipcRenderer.invoke("transcript-start", id),
+  readVideo: (id) => ipcRenderer.invoke("recording-video", id),
+  saveMixedSound: (id, pcm) => ipcRenderer.invoke("transcript-mixed", id, pcm),
+  stopTranscript: (id) => ipcRenderer.invoke("transcript-stop", id),
+  getTranscript: (id) => ipcRenderer.invoke("transcript-get", id),
+  onTranscript: (listener) => void ipcRenderer.on("transcript-state", (_event, state) => listener(state)),
+  copyText: (text) => ipcRenderer.invoke("copy-text", text),
+  saveTranscript: (id) => ipcRenderer.invoke("transcript-save", id),
+  getTranscriptSettings: () => ipcRenderer.invoke("transcript-settings-get"),
+  setTranscriptSettings: (settings) => ipcRenderer.invoke("transcript-settings-set", settings),
+  listModels: () => ipcRenderer.invoke("models-list"),
+  downloadModel: (id) => ipcRenderer.invoke("model-download", id),
+  onModels: (listener) => void ipcRenderer.on("models-state", (_event, models) => listener(models)),
   quit: () => ipcRenderer.send("quit"),
 };
 

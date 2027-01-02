@@ -5,6 +5,7 @@ import "./bridge";
 import { fixedSize, frameSize } from "./fixed-size";
 import { loadHistory, pausePlayer } from "./history";
 import { loadTips } from "./tips";
+import { loadTranscriptSettings } from "./transcript-settings";
 
 const api = window.inmeeting;
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -45,6 +46,7 @@ function setScreen(screen: Screen) {
     button.classList.toggle("bg-brand-light", button.dataset.screen === screen);
   }
   if (screen === "tips") void loadTips();
+  if (screen === "settings") void loadTranscriptSettings();
 }
 
 /** Switches between the small card and the full window. */
@@ -144,17 +146,39 @@ async function start() {
   // Mix both sounds into one track, and tap each one for its meter.
   const audio = new AudioContext();
   const mixed = audio.createMediaStreamDestination();
-  const tap = (stream: MediaStream) => {
+  // Each sound is also kept apart, for the speech model: that is how the transcript knows
+  // who spoke. If this part cannot start, the recording goes on without it.
+  const listeners: (() => void)[] = [];
+  const quiet = audio.createGain();
+  quiet.gain.value = 0;
+  quiet.connect(mixed);
+  const canListen = await audio.audioWorklet.addModule("pcm-worklet.js").then(
+    () => true,
+    (error) => {
+      console.error("No separate sounds for the transcript:", error);
+      return false;
+    },
+  );
+  const tap = (stream: MediaStream, name: "you" | "others") => {
     const analyser = audio.createAnalyser();
     if (stream.getAudioTracks().length > 0) {
       const source = audio.createMediaStreamSource(stream);
       source.connect(analyser);
       source.connect(mixed);
+      if (canListen) {
+        listeners.push(() => {
+          const listener = new AudioWorkletNode(audio, "pcm");
+          listener.port.onmessage = (event: MessageEvent<ArrayBuffer>) => api.writeSound(name, event.data);
+          source.connect(listener);
+          // It makes no sound itself. Joining the mix keeps it running.
+          listener.connect(quiet);
+        });
+      }
     }
     return analyser;
   };
-  const micTap = tap(mic);
-  const othersTap = tap(others);
+  const micTap = tap(mic, "you");
+  const othersTap = tap(others, "others");
 
   const picture = fixedSize(display.getVideoTracks()[0], size.width, size.height);
   const format = FORMATS.find((f) => MediaRecorder.isTypeSupported(f.mime)) ?? FORMATS[2];
@@ -179,6 +203,8 @@ async function start() {
   // If the user ends the capture from the macOS menu bar, finish cleanly.
   display.getVideoTracks()[0]?.addEventListener("ended", () => void stop());
 
+  // The separate sounds start with the video, so their times match it.
+  for (const listen of listeners) listen();
   recorder.start(1000);
   session = { recorder, streams: [display, others, mic, new MediaStream([picture])], audio, timer, startedAt };
   setNote(

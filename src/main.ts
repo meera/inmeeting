@@ -1,12 +1,18 @@
 // Main process: owns the windows, the local database and the recording file.
 // Recordings stay on this computer, inside the app's own data folder. Nothing is uploaded yet.
-import { createWriteStream, mkdirSync, statSync, type WriteStream } from "node:fs";
-import { join } from "node:path";
-import { app, BrowserWindow, desktopCapturer, ipcMain, screen, session, shell, systemPreferences } from "electron";
+import { execFile } from "node:child_process";
+import { closeSync, createReadStream, createWriteStream, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync, type WriteStream } from "node:fs";
+import { copyFile } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, screen, session, shell, systemPreferences } from "electron";
 import { initMain } from "electron-audio-loopback";
-import { addRecording, adoptFolder, deleteRecording, folderOf, getSetting, listRecordings, newRecordingId, openDb, saveImages, setDuration, setSetting } from "./db";
-import type { ImageSizes } from "./bridge";
+import { addRecording, adoptFolder, deleteRecording, FILE_TYPES, folderOf, getSetting, listRecordings, newRecordingId, openDb, saveImages, setDuration, setSetting, videoPath } from "./db";
+import type { ImageSizes, TranscriptSettings } from "./bridge";
 import { detectMeeting } from "./detect";
+import { downloadModel, initModels, listModels } from "./models";
+import { autoTranscript, chosenModel, enqueue, initTranscripts, next, readTranscript, SOUNDS, stopTranscript, transcriptState } from "./transcripts";
 
 // Must run before the app is ready. It switches on the Chromium features that capture
 // the computer's sound (the other people in the call). On macOS the Core Audio route
@@ -14,7 +20,7 @@ import { detectMeeting } from "./detect";
 initMain({ forceCoreAudioTap: true });
 
 const isMac = process.platform === "darwin";
-let file: { stream: WriteStream; id: string; fileName: string; createdAt: Date } | null = null;
+let file: { stream: WriteStream; id: string; fileName: string; createdAt: Date; sounds: Map<string, WriteStream> } | null = null;
 let tip: BrowserWindow | null = null;
 let main: BrowserWindow | null = null;
 let fullBounds: Electron.Rectangle | null = null;
@@ -182,7 +188,19 @@ ipcMain.handle("file-start", (_event, extension: unknown) => {
   const id = newRecordingId(createdAt);
   const fileName = `original.${extension === "mp4" ? "mp4" : "webm"}`;
   mkdirSync(folderOf(id), { recursive: true });
-  file = { stream: createWriteStream(join(folderOf(id), fileName)), id, fileName, createdAt };
+  file = { stream: createWriteStream(join(folderOf(id), fileName)), id, fileName, createdAt, sounds: new Map() };
+});
+
+// Next to the video, the two sounds are kept apart for the speech model: the user's
+// microphone and the call. That is how the transcript knows who spoke.
+ipcMain.on("sound-chunk", (_event, name: unknown, chunk: ArrayBuffer) => {
+  if (!file || (name !== "you" && name !== "others")) return;
+  let stream = file.sounds.get(name);
+  if (!stream) {
+    stream = createWriteStream(join(folderOf(file.id), `${name}.pcm`));
+    file.sounds.set(name, stream);
+  }
+  stream.write(Buffer.from(chunk));
 });
 
 ipcMain.on("file-chunk", (_event, chunk: ArrayBuffer) => {
@@ -191,14 +209,130 @@ ipcMain.on("file-chunk", (_event, chunk: ArrayBuffer) => {
 
 ipcMain.handle("file-finish", async (_event, durationSeconds: unknown) => {
   if (!file) return 0;
-  const { stream, id, fileName, createdAt } = file;
+  const { stream, id, fileName, createdAt, sounds } = file;
   file = null;
-  await new Promise<void>((resolve) => stream.end(resolve));
+  await Promise.all([stream, ...sounds.values()].map((s) => new Promise<void>((resolve) => s.end(resolve))));
   addRecording(id, fileName, typeof durationSeconds === "number" ? Math.round(durationSeconds) : null, createdAt);
+  // The transcript starts by itself. Anything that waited for the recording to end goes on too.
+  if (autoTranscript()) enqueue(id);
+  next();
   return statSync(join(folderOf(id), fileName)).size;
 });
 
-ipcMain.handle("recordings-list", () => listRecordings());
+ipcMain.handle("recordings-list", () => listRecordings().map((recording) => ({ ...recording, transcript: transcriptState(recording.id) })));
+
+// Transcripts. They are written on this computer, by a model the user picks in Settings.
+const hasSound = (id: string) => SOUNDS.some((name) => existsSync(join(folderOf(id), name)));
+/**
+ * Makes the sound file the speech model needs from a recording's own file, with the
+ * converter that comes with macOS. It reads the file piece by piece, so a long video is
+ * no problem. False when it cannot read the file: the page then tries its own way.
+ */
+async function makeSound(id: string): Promise<boolean> {
+  const path = videoPath(id);
+  if (!isMac || !path) return false;
+  const wav = join(folderOf(id), "mixed.wav");
+  try {
+    await promisify(execFile)("/usr/bin/afconvert", ["-f", "WAVE", "-d", "LEI16@16000", "-c", "1", path, wav]);
+    // The sound starts after the header, at the part named "data".
+    const head = Buffer.alloc(65536);
+    const fd = openSync(wav, "r");
+    const got = readSync(fd, head, 0, head.length, 0);
+    closeSync(fd);
+    let at = 12;
+    while (at + 8 <= got && head.toString("latin1", at, at + 4) !== "data") at += 8 + head.readUInt32LE(at + 4);
+    if (at + 8 > got) return false;
+    await pipeline(createReadStream(wav, { start: at + 8 }), createWriteStream(join(folderOf(id), "mixed.pcm")));
+    return true;
+  } catch (error) {
+    console.error("No sound from", id, error);
+    return false;
+  } finally {
+    rmSync(wav, { force: true });
+  }
+}
+
+ipcMain.handle("transcript-start", async (_event, id: string) => {
+  if (!hasSound(id) && !(await makeSound(id))) return false;
+  enqueue(id);
+  return true;
+});
+
+// Adding sound or video files the user already has. Each is copied into its own media
+// folder, so the user's file is never touched, and its transcript starts by itself.
+ipcMain.handle("recordings-add", async (_event, given: unknown) => {
+  let paths = Array.isArray(given) ? given.map(String).filter(Boolean) : [];
+  if (paths.length === 0) {
+    if (!main) return { added: 0, refused: [] };
+    const extensions = Object.keys(FILE_TYPES).map((extension) => extension.slice(1));
+    const chosen = await dialog.showOpenDialog(main, { properties: ["openFile", "multiSelections"], filters: [{ name: "Sound and video", extensions }] });
+    paths = chosen.filePaths;
+  }
+  const refused: string[] = [];
+  let added = 0;
+  for (const path of paths) {
+    const extension = extname(path).toLowerCase();
+    if (!FILE_TYPES[extension] || !statSync(path, { throwIfNoEntry: false })?.isFile()) {
+      refused.push(basename(path));
+      continue;
+    }
+    const createdAt = new Date();
+    const id = newRecordingId(createdAt);
+    mkdirSync(folderOf(id), { recursive: true });
+    await copyFile(path, join(folderOf(id), `original${extension}`));
+    addRecording(id, `original${extension}`, null, createdAt, { title: basename(path) });
+    added += 1;
+    if (autoTranscript()) void makeSound(id).then((ok) => ok && enqueue(id));
+  }
+  return { added, refused };
+});
+ipcMain.handle("recording-video", (_event, id: string) => {
+  const path = videoPath(id);
+  if (!path) throw new Error("This recording is not known.");
+  const bytes = readFileSync(path);
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+});
+ipcMain.handle("transcript-mixed", (_event, id: string, pcm: ArrayBuffer) => {
+  if (!videoPath(id)) return;
+  writeFileSync(join(folderOf(id), "mixed.pcm"), Buffer.from(pcm));
+  enqueue(id);
+});
+ipcMain.handle("transcript-stop", (_event, id: string) => stopTranscript(id));
+ipcMain.handle("transcript-get", (_event, id: string) => readTranscript(id)?.segments ?? null);
+ipcMain.handle("copy-text", (_event, text: string) => clipboard.writeText(String(text)));
+
+// In a saved file the speaker tags become the names the screen shows.
+const named = (text: string) => text.replaceAll("SPEAKER_00", "You").replaceAll("SPEAKER_01", "Others");
+ipcMain.handle("transcript-save", async (_event, id: string) => {
+  if (!main || !readTranscript(id)) return;
+  const title = listRecordings().find((recording) => recording.id === id)?.title ?? "Transcript";
+  const { filePath } = await dialog.showSaveDialog(main, {
+    defaultPath: `${title.replaceAll(":", ".")}.txt`,
+    filters: [
+      { name: "Text", extensions: ["txt"] },
+      { name: "Captions (SRT)", extensions: ["srt"] },
+      { name: "Captions (VTT)", extensions: ["vtt"] },
+    ],
+  });
+  if (!filePath) return;
+  const kind = [".srt", ".vtt"].includes(extname(filePath).toLowerCase()) ? extname(filePath).toLowerCase() : ".txt";
+  writeFileSync(filePath, named(readFileSync(join(folderOf(id), `transcript${kind}`), "utf8")));
+});
+
+ipcMain.handle("transcript-settings-get", (): TranscriptSettings => ({
+  auto: autoTranscript(),
+  model: chosenModel(),
+  language: getSetting("transcript_language") ?? "",
+}));
+ipcMain.handle("transcript-settings-set", (_event, settings: Partial<TranscriptSettings>) => {
+  if (typeof settings.auto === "boolean") setSetting("transcript_auto", settings.auto ? "on" : "off");
+  if (typeof settings.model === "string") setSetting("transcript_model", settings.model);
+  if (typeof settings.language === "string") setSetting("transcript_language", settings.language.slice(0, 5));
+});
+ipcMain.handle("models-list", () => listModels());
+ipcMain.handle("model-download", (_event, id: string) =>
+  downloadModel(id, () => main?.webContents.send("models-state", listModels())).catch((error) => console.error("Model download failed:", error)),
+);
 ipcMain.handle("recording-images", (_event, id: string, poster: ArrayBuffer, thumb: ArrayBuffer, sizes: ImageSizes) =>
   saveImages(id, poster, thumb, sizes),
 );
@@ -286,6 +420,18 @@ ipcMain.handle("capture-mode", (_event, mode: unknown) => {
 void app.whenReady().then(() => {
   openDb(join(app.getPath("userData"), "inmeeting.db"), join(app.getPath("userData"), "media"));
   adoptFolder(legacyFolder());
+  // Models that came with the installer sit next to the app. Downloaded ones sit in its data folder.
+  // Running from source, the ones for the installer are in the models folder of this code.
+  const inApp = app.isPackaged ? join(process.resourcesPath, "models") : join(__dirname, "..", "models");
+  initModels({ inApp, downloaded: join(app.getPath("userData"), "models") });
+  initTranscripts({
+    worker: join(__dirname, "transcribe-worker.cjs"),
+    vad: join(__dirname, "silero_vad.onnx"),
+    recording: () => file !== null,
+    changed: (state) => main?.webContents.send("transcript-state", state),
+  });
+  // A transcript that was cut short when the app closed starts again.
+  if (autoTranscript()) for (const recording of listRecordings()) if (hasSound(recording.id) && !readTranscript(recording.id)) enqueue(recording.id);
   // The packaged app gets its icon from the installer. This covers running it from source.
   app.dock?.setIcon(join(__dirname, "icon.png"));
   createMain();

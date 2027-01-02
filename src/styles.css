@@ -7,6 +7,8 @@
 @source "./renderer.ts";
 @source "./history.ts";
 @source "./tips.ts";
+@source "./transcript-view.ts";
+@source "./transcript-settings.ts";
 
 /* The window itself is see-through: only the card is painted. */
 html,

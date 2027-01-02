@@ -6,6 +6,15 @@ directories:
 files:
   - dist/**/*
   - package.json
+# The speech engine is a native package. Unpacked, it and the models load from plain folders.
+asar: false
+# The two speech models that come with the app. Fetched by: pnpm models.
+extraResources:
+  - from: models
+    to: models
+    filter:
+      - parakeet/**
+      - whisper-small/**
 mac:
   artifactName: InMeeting-mac.${ext}
   # Flat jay at the small sizes, 3D picture at the large ones. Made by: pnpm icon.
