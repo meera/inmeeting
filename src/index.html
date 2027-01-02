@@ -11,7 +11,7 @@
        data-role, and the script updates every copy. -->
   <body class="font-sans select-none">
     <!-- Small view: a see-through card that floats above the meeting. -->
-    <main id="small" class="drag m-2 rounded-2xl bg-brand-deep/85 p-4 text-white backdrop-blur" hidden>
+    <main id="small" class="drag m-2 flex h-[calc(100vh-1rem)] flex-col rounded-2xl border border-navy-edge bg-brand-deep/90 p-4 text-cloud backdrop-blur [&[hidden]]:hidden" hidden>
       <div class="flex items-center justify-between">
         <p class="flex items-center gap-2 text-sm font-semibold">
           <span data-role="dot" class="size-2.5 rounded-full bg-current opacity-40"></span>
@@ -28,107 +28,119 @@
         <span>Others</span>
         <meter data-role="others" class="h-2 w-full" min="0" max="1" value="0"></meter>
       </div>
-      <p data-role="note" class="mt-2 min-h-8 text-xs opacity-80"></p>
+      <p data-role="note" class="mt-2 min-h-0 flex-1 overflow-hidden text-xs text-mist"></p>
       <div class="no-drag mt-2 flex gap-2">
-        <button data-role="toggle" class="h-11 flex-1 rounded-lg bg-brass text-base font-bold text-brand-deep">Record</button>
-        <button data-role="tip" class="h-11 rounded-lg border border-white/40 px-3 text-sm">Show tip</button>
-        <button data-role="open" class="h-11 rounded-lg border border-white/40 px-3 text-sm">Expand</button>
+        <button data-role="toggle" class="h-11 flex-1 rounded-[10px] bg-gold text-base font-extrabold text-brand-deep"><span data-role="toggle-label">Record</span></button>
+        <button data-role="tip" class="h-11 rounded-[10px] border border-navy-edge px-3 text-sm font-semibold whitespace-nowrap">Show tip</button>
+        <button data-role="open" class="h-11 rounded-[10px] border border-navy-edge px-3 text-sm font-semibold">Expand</button>
       </div>
     </main>
 
-    <!-- Full view: the controls on top, the recording history below. -->
-    <div id="full" class="flex h-screen flex-col overflow-hidden rounded-xl border border-line bg-paper text-ink">
-      <header class="drag flex items-center gap-3 border-b border-line px-4 py-3">
-        <p class="flex shrink-0 items-center gap-2 text-xl font-extrabold whitespace-nowrap text-brand-deep"><img src="mark.svg" alt="" width="26" height="32" class="h-8 w-auto" /><span><span class="text-jay">In</span>Meeting</span></p>
+    <!-- Full view: a thin bar on top, then Home (the record bar and the recordings) or one recording. -->
+    <div id="full" class="flex h-screen flex-col overflow-hidden rounded-xl border border-navy-edge bg-brand-deep text-cloud">
+      <header class="drag flex items-center gap-1 border-b border-navy-line bg-navy-bar px-5 py-2.5">
+        <button id="go-home" class="no-drag flex shrink-0 items-center gap-2.5 text-lg font-extrabold whitespace-nowrap" title="Home"><img src="jay-closeup.png" alt="" width="40" height="40" class="size-10 rounded-[10px]" /><span><span class="text-gold">In</span>Meeting</span></button>
+        <p class="mr-auto ml-4 flex items-center gap-2 text-xs text-mist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Kept on this Mac</p>
         <nav class="no-drag flex gap-1">
-          <button data-screen="recordings" class="h-11 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap">Recordings</button>
-          <button data-screen="tips" class="h-11 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap">Your tips</button>
-          <button data-screen="settings" class="h-11 rounded-lg px-2.5 text-base font-semibold whitespace-nowrap">Settings</button>
+          <button data-screen="tips" class="flex h-11 items-center gap-2 rounded-[10px] px-3 text-sm whitespace-nowrap text-mist hover:text-cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg>Your tips</button>
+          <button data-screen="settings" class="flex h-11 items-center gap-2 rounded-[10px] px-3 text-sm whitespace-nowrap text-mist hover:text-cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Settings</button>
+          <button data-role="shrink" class="flex h-11 items-center gap-2 rounded-[10px] px-3 text-sm whitespace-nowrap text-mist hover:text-cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="12" width="6" height="5" rx="1"/></svg>Mini view</button>
+          <button data-role="quit" class="flex h-11 items-center gap-2 rounded-[10px] px-3 text-sm whitespace-nowrap text-mist hover:text-cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>Quit</button>
         </nav>
-        <p class="flex items-center gap-2 text-base font-semibold">
-          <span data-role="dot" class="size-2.5 rounded-full bg-current opacity-40"></span>
-          <span data-role="status">Ready</span>
-          <span data-role="clock" class="tabular-nums text-ink-soft">00:00</span>
-        </p>
-        <div class="grid w-24 grid-cols-[auto_1fr] items-center gap-x-2 text-xs text-ink-soft">
-          <span>You</span>
-          <meter data-role="mic" class="h-2 w-full" min="0" max="1" value="0"></meter>
-          <span>Others</span>
-          <meter data-role="others" class="h-2 w-full" min="0" max="1" value="0"></meter>
-        </div>
-        <div class="no-drag ml-auto flex gap-2">
-          <button data-role="toggle" class="h-11 rounded-lg bg-brand px-7 text-base font-bold text-white">Record</button>
-          <button data-role="tip" class="h-11 rounded-lg border border-line px-3 text-sm whitespace-nowrap">Show tip</button>
-          <button data-role="shrink" class="h-11 rounded-lg border border-line px-3 text-sm whitespace-nowrap">Mini view</button>
-          <button data-role="quit" class="h-11 rounded-lg border border-line px-3 text-sm whitespace-nowrap">Quit</button>
-        </div>
       </header>
-      <p data-role="note" class="border-b border-line px-5 py-2 text-sm text-ink-soft empty:hidden"></p>
 
-      <div id="screen-recordings" class="flex min-h-0 flex-1">
-        <aside id="recordings-side" class="flex w-80 shrink-0 flex-col border-r border-line">
-          <h1 class="px-5 pt-5 pb-3 text-xl font-bold">Recordings</h1>
-          <div class="px-3 pb-3">
-            <button id="add-file" class="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-white text-base font-semibold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span>Add a file</span></button>
-            <p id="add-note" class="mt-2 px-2 text-sm text-ink-soft">Or drop a sound or video file here.</p>
-          </div>
-          <ul id="list" class="flex-1 space-y-1 overflow-y-auto px-3 pb-3"></ul>
-        </aside>
-        <section class="flex min-w-0 flex-1 flex-col p-6">
-          <p id="empty" class="m-auto max-w-sm text-center text-lg text-ink-soft">
-            No recordings yet. Press Record to make the first one.
-          </p>
-          <div id="player" class="flex min-h-0 flex-1 flex-col" hidden>
-            <h2 id="title" class="text-xl font-bold"></h2>
-            <p id="meta" class="mt-1 text-sm text-ink-soft"></p>
-            <video id="video" class="mt-4 min-h-0 flex-[3] rounded-xl bg-ink" controls></video>
-            <p id="missing" class="m-auto text-lg text-ink-soft" hidden>This file was moved or deleted.</p>
-            <!-- The transcript: its lines when it exists, a progress line while it is written. -->
-            <section id="transcript" class="mt-4 flex min-h-0 flex-col">
-              <div class="flex items-center gap-2">
-                <h3 class="flex-1 text-lg font-bold">Transcript</h3>
-                <input id="transcript-search" type="search" placeholder="Search" aria-label="Search the transcript" class="h-11 w-44 rounded-lg border border-line bg-white px-3 text-base select-text" hidden />
-                <button id="transcript-copy" class="flex h-11 items-center gap-2 rounded-lg border border-line px-4 text-base [&[hidden]]:hidden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button>
-                <button id="transcript-save" class="flex h-11 items-center gap-2 rounded-lg border border-line px-4 text-base whitespace-nowrap [&[hidden]]:hidden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-5 shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span>Save as file</span></button>
-                <button id="transcript-write" class="h-11 rounded-lg bg-brand px-5 text-base font-bold whitespace-nowrap text-white" hidden>Write transcript</button>
-                <button id="transcript-stop" class="h-11 rounded-lg border border-line px-4 text-base" hidden>Stop</button>
-              </div>
-              <progress id="transcript-progress" class="mt-3 h-2 w-full accent-jay" max="1" value="0" hidden></progress>
-              <p id="transcript-note" class="mt-2 text-base text-ink-soft empty:hidden"></p>
-              <ol id="transcript-lines" class="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 select-text"></ol>
-            </section>
-            <div class="mt-4 flex gap-2">
-              <button id="delete" class="h-11 rounded-lg border border-line px-4 text-base text-recording">Delete</button>
+      <div id="screen-recordings" class="flex min-h-0 flex-1 flex-col">
+        <!-- Home. A file dropped anywhere on it is added. -->
+        <div id="home" class="min-h-0 flex-1 overflow-y-auto p-6">
+          <div class="flex items-center gap-4 rounded-xl border border-navy-edge bg-brand p-4">
+            <div class="min-w-0 flex-1">
+              <p class="flex items-center gap-2 text-base font-semibold">
+                <span data-role="dot" class="size-2.5 rounded-full bg-current opacity-40"></span>
+                <span data-role="status">Ready</span>
+                <span data-role="clock" class="text-sm font-normal tabular-nums text-mist">00:00</span>
+              </p>
+              <p class="mt-1 text-sm text-mist [&:has(+p:not(:empty))]:hidden">Pick the meeting window. The transcript follows.</p>
+              <p data-role="note" class="mt-1 text-sm text-mist empty:hidden"></p>
             </div>
+            <div class="grid w-28 shrink-0 grid-cols-[auto_1fr] items-center gap-x-2 text-xs text-mist">
+              <span>You</span>
+              <meter data-role="mic" class="h-2 w-full" min="0" max="1" value="0"></meter>
+              <span>Others</span>
+              <meter data-role="others" class="h-2 w-full" min="0" max="1" value="0"></meter>
+            </div>
+            <button data-role="toggle" class="flex h-12 shrink-0 items-center gap-2 rounded-[10px] bg-gold px-6 text-base font-extrabold text-brand-deep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg><span data-role="toggle-label">Record</span></button>
+            <button id="add-file" class="flex h-12 shrink-0 items-center gap-2 rounded-[10px] bg-jay px-5 text-sm font-bold whitespace-nowrap text-white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg><span>Add a file</span></button>
+            <button data-role="tip" class="flex h-11 items-center gap-2 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold whitespace-nowrap text-cloud hover:bg-brand [&[hidden]]:hidden h-12 shrink-0">Show tip</button>
           </div>
-        </section>
+          <p id="add-note" class="mt-2 px-1 text-sm text-mist">Or drop a sound or video file anywhere here.</p>
+
+          <h2 class="mt-5 mb-2 text-base font-semibold">Recordings</h2>
+          <p id="empty" class="rounded-xl border border-navy-line bg-brand p-8 text-center text-base text-mist">No recordings yet. Press Record to make the first one.</p>
+          <ul id="list" class="divide-y divide-navy-line overflow-hidden rounded-xl border border-navy-line bg-brand empty:hidden"></ul>
+        </div>
+
+        <!-- One recording: the player on top, its transcript under it. -->
+        <div id="detail" class="flex min-h-0 flex-1 flex-col p-6" hidden>
+          <div class="flex items-center justify-between">
+            <button id="back" class="flex h-11 items-center gap-1.5 text-sm text-jay-light hover:text-cloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="m15 18-6-6 6-6"/></svg>Recordings</button>
+            <button id="delete" class="flex h-11 shrink-0 items-center gap-2 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold text-alarm hover:bg-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg><span>Delete</span></button>
+          </div>
+          <h1 id="title" class="text-[22px] font-semibold"></h1>
+          <p id="meta" class="mt-1 text-sm text-mist"></p>
+          <video id="video" class="mt-4 min-h-0 flex-[2] rounded-xl border border-navy-line bg-black"></video>
+          <p id="missing" class="m-auto text-lg text-mist" hidden>This file was moved or deleted.</p>
+          <div id="controls" class="mt-3 flex items-center gap-3 rounded-xl border border-navy-line bg-brand px-3 py-2">
+            <button id="play" aria-label="Play" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-jay text-white">
+              <svg id="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="ml-0.5 size-5"><path d="M7 4l13 8-13 8z"/></svg>
+              <svg id="pause-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="size-5" hidden><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>
+            </button>
+            <span id="now" class="w-14 text-right text-sm tabular-nums text-mist">0:00</span>
+            <input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position in the recording" class="h-2 min-w-0 flex-1 accent-gold" />
+            <span id="total" class="w-14 text-sm tabular-nums text-mist">0:00</span>
+            <button id="speed" aria-label="Playback speed" title="Playback speed" class="h-11 w-14 shrink-0 rounded-[10px] border border-navy-edge text-sm font-semibold tabular-nums hover:bg-brand-deep">1x</button>
+          </div>
+          <!-- The transcript: its lines when it exists, a progress line while it is written. -->
+          <section id="transcript" class="mt-5 flex min-h-0 flex-col">
+            <div class="flex items-center gap-2">
+              <h2 class="flex-1 text-base font-semibold">Transcript</h2>
+              <input id="transcript-search" type="search" placeholder="Search" aria-label="Search the transcript" class="h-11 w-44 rounded-[10px] border border-navy-edge bg-brand-deep px-3 text-sm text-cloud select-text placeholder:text-mist" hidden />
+              <button id="transcript-copy" class="flex h-11 items-center gap-2 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold whitespace-nowrap text-cloud hover:bg-brand [&[hidden]]:hidden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copy</span></button>
+              <button id="transcript-save" class="flex h-11 items-center gap-2 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold whitespace-nowrap text-cloud hover:bg-brand [&[hidden]]:hidden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg><span>Save as file</span></button>
+              <button id="transcript-write" class="flex h-11 items-center gap-2 rounded-[10px] bg-jay px-5 text-sm font-bold whitespace-nowrap text-white [&[hidden]]:hidden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Write transcript</span></button>
+              <button id="transcript-stop" class="flex h-11 items-center gap-2 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold whitespace-nowrap text-cloud hover:bg-brand [&[hidden]]:hidden" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[18px] shrink-0"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button>
+            </div>
+            <progress id="transcript-progress" class="mt-3 h-2 w-full accent-jay-light" max="1" value="0" hidden></progress>
+            <p id="transcript-note" class="mt-2 text-[13px] text-mist empty:hidden"></p>
+            <ol id="transcript-lines" class="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 select-text"></ol>
+          </section>
+        </div>
       </div>
 
       <!-- Your tips: the lines shown over the meeting. -->
       <section id="screen-tips" class="flex min-h-0 flex-1 flex-col p-8" hidden>
-        <h1 class="text-xl font-bold">Your tips</h1>
-        <p class="mt-2 max-w-2xl text-base text-ink-soft">
+        <h1 class="text-[22px] font-semibold">Your tips</h1>
+        <p class="mt-2 max-w-2xl text-base text-mist">
           Write the lines you want to see during a meeting, one on each line. While you record, they appear
           over the call one at a time and change every 20 seconds. Keep each one short.
         </p>
         <textarea
           id="tips-text"
-          class="mt-4 min-h-0 w-full max-w-2xl flex-1 resize-none rounded-xl border border-line bg-white p-4 text-lg select-text"
+          class="mt-4 min-h-0 w-full max-w-2xl flex-1 resize-none rounded-xl border border-navy-edge bg-brand p-4 text-lg text-cloud select-text"
           spellcheck="true"
         ></textarea>
         <div class="mt-4 flex items-center gap-4">
-          <button id="tips-save" class="h-11 rounded-lg bg-brand px-7 text-base font-bold text-white">Save tips</button>
-          <p id="tips-saved" class="text-base text-ink-soft"></p>
+          <button id="tips-save" class="h-11 rounded-[10px] bg-jay px-7 text-base font-bold text-white">Save tips</button>
+          <p id="tips-saved" class="text-base text-mist"></p>
         </div>
       </section>
 
       <section id="screen-settings" class="min-h-0 flex-1 overflow-y-auto p-8" hidden>
-        <h1 class="text-xl font-bold">Settings</h1>
+        <h1 class="text-[22px] font-semibold">Settings</h1>
         <label class="mt-5 flex min-h-11 max-w-2xl cursor-pointer items-start gap-4">
-          <input id="auto-record" type="checkbox" class="mt-1 size-6 shrink-0 accent-brand" />
+          <input id="auto-record" type="checkbox" class="mt-1 size-6 shrink-0 accent-jay-light" />
           <span>
             <span class="block text-lg font-semibold">Start recording when a meeting begins</span>
-            <span class="mt-1 block text-base text-ink-soft">
+            <span class="mt-1 block text-base text-mist">
               When a Zoom or Google Meet call starts, the window picker opens by itself. Choose the meeting
               window and recording begins. It stops when the meeting ends. To notice Google Meet, your Mac
               asks once to let this app see which tabs your browser has open.
@@ -136,38 +148,38 @@
           </span>
         </label>
 
-        <h2 class="mt-10 text-xl font-bold">Transcripts</h2>
+        <h2 class="mt-10 text-xl font-semibold">Transcripts</h2>
         <label class="mt-4 flex min-h-11 max-w-2xl cursor-pointer items-start gap-4">
-          <input id="transcript-auto" type="checkbox" class="mt-1 size-6 shrink-0 accent-brand" />
+          <input id="transcript-auto" type="checkbox" class="mt-1 size-6 shrink-0 accent-jay-light" />
           <span>
             <span class="block text-lg font-semibold">Write a transcript after every recording</span>
-            <span class="mt-1 block text-base text-ink-soft">It is made on this Mac. Nothing is sent anywhere.</span>
+            <span class="mt-1 block text-base text-mist">It is made on this Mac. Nothing is sent anywhere.</span>
           </span>
         </label>
 
         <h3 class="mt-6 text-lg font-semibold">Model</h3>
-        <ul id="models" class="mt-1 max-w-2xl divide-y divide-line"></ul>
+        <ul id="models" class="mt-1 max-w-2xl divide-y divide-navy-line"></ul>
 
         <label class="mt-6 flex max-w-2xl items-center gap-4">
           <span class="flex-1">
             <span class="block text-lg font-semibold">Spoken language</span>
-            <span class="mt-1 block text-base text-ink-soft">For the Whisper models. Leave it unless the transcript picks the wrong language.</span>
+            <span class="mt-1 block text-base text-mist">For the Whisper models. Leave it unless the transcript picks the wrong language.</span>
           </span>
-          <select id="transcript-language" class="h-11 w-56 rounded-lg border border-line bg-white px-3 text-base"></select>
+          <select id="transcript-language" class="h-11 w-56 rounded-[10px] border border-navy-edge bg-brand px-3 text-base text-cloud"></select>
         </label>
-        <p class="mt-8 max-w-2xl text-sm text-ink-soft">
+        <p class="mt-8 max-w-2xl text-sm text-mist">
           Parakeet is made by NVIDIA and shared under CC BY 4.0. Whisper is made by OpenAI. Silence is found with Silero VAD.
           All of them run on the sherpa-onnx engine.
         </p>
       </section>
     </div>
     <!-- Asks before deleting. The title names the recording. -->
-    <dialog id="confirm" class="m-auto w-full max-w-md rounded-xl bg-paper p-6 text-ink backdrop:bg-ink/50">
-      <h2 id="confirm-title" class="text-xl font-bold"></h2>
-      <p class="mt-2 text-base text-ink-soft">The recording moves to the Trash on this computer.</p>
+    <dialog id="confirm" class="m-auto w-full max-w-md rounded-xl border border-navy-edge bg-brand p-6 text-cloud backdrop:bg-black/60">
+      <h2 id="confirm-title" class="text-xl font-semibold"></h2>
+      <p class="mt-2 text-base text-mist">The recording moves to the Trash on this computer.</p>
       <div class="mt-6 flex justify-end gap-2">
-        <button id="confirm-cancel" class="h-11 rounded-lg border border-line px-4 text-base">Cancel</button>
-        <button id="confirm-delete" class="h-11 rounded-lg bg-recording px-5 text-base font-bold text-white">Delete</button>
+        <button id="confirm-cancel" class="flex h-11 items-center gap-2 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold whitespace-nowrap text-cloud hover:bg-brand [&[hidden]]:hidden">Cancel</button>
+        <button id="confirm-delete" class="h-11 rounded-[10px] bg-recording px-5 text-sm font-bold text-white">Delete</button>
       </div>
     </dialog>
     <script src="renderer.js"></script>

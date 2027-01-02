@@ -19,6 +19,16 @@
   --color-line: #ddd5c6;
   --color-recording: #cd1f1d;
 
+  /* The desktop app's dark look. Jay blue is too dark for small text on navy: use jay-light there. */
+  --color-navy-bar: #101926;
+  --color-navy-line: #2a3d57;
+  --color-navy-edge: #3b4f6b;
+  --color-jay-light: #7fa8e0;
+  --color-cloud: #e9eef5;
+  --color-mist: #a9b4c4;
+  --color-alarm: #ef6a62;
+  --color-done: #6fcf97;
+
   /* Names the shadcn components expect. */
   --color-background: var(--color-paper);
   --color-foreground: var(--color-ink);

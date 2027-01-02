@@ -38,7 +38,7 @@ function draw(models: ModelInfo[]) {
       const radio = document.createElement("input");
       radio.type = "radio";
       radio.name = "model";
-      radio.className = "size-6 shrink-0 accent-brand";
+      radio.className = "size-6 shrink-0 accent-jay-light";
       radio.checked = model.id === chosen;
       radio.disabled = !ready;
       radio.setAttribute("aria-label", model.name);
@@ -52,24 +52,24 @@ function draw(models: ModelInfo[]) {
       name.className = "block text-lg font-semibold";
       name.textContent = model.name;
       const about = document.createElement("span");
-      about.className = "block text-base text-ink-soft";
+      about.className = "block text-base text-mist";
       about.textContent = ready || model.megabytes === 0 ? model.about : `${model.about} Downloads once: ${model.megabytes} MB.`;
       text.append(name, about);
       row.append(radio, text);
 
       if (ready) {
         const state = document.createElement("span");
-        state.className = "text-base font-bold whitespace-nowrap text-jay";
+        state.className = "text-base font-bold whitespace-nowrap text-jay-light";
         state.textContent = model.inApp ? "In the app" : "Ready";
         row.append(state);
       } else if (model.state === "downloading") {
         const state = document.createElement("span");
-        state.className = "text-base whitespace-nowrap text-ink-soft";
+        state.className = "text-base whitespace-nowrap text-mist";
         state.textContent = `Downloading, ${model.percent}%`;
         row.append(state);
       } else {
         const button = document.createElement("button");
-        button.className = "h-11 rounded-lg border border-line px-4 text-base";
+        button.className = "h-11 rounded-[10px] border border-navy-edge px-4 text-sm font-semibold hover:bg-brand";
         button.textContent = "Download";
         button.addEventListener("click", () => void api.downloadModel(model.id));
         row.append(button);

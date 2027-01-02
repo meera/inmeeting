@@ -3,7 +3,7 @@
 // other people (the computer's sound) and the user (the microphone) into one file.
 import "./bridge";
 import { fixedSize, frameSize } from "./fixed-size";
-import { loadHistory, pausePlayer } from "./history";
+import { loadHistory, pausePlayer, showHome } from "./history";
 import { loadTips } from "./tips";
 import { loadTranscriptSettings } from "./transcript-settings";
 
@@ -35,7 +35,7 @@ async function setTip(visible: boolean) {
   setText("tip", visible ? "Hide tip" : "Show tip");
 }
 
-/** The full view has two screens. The chosen one's button is highlighted. */
+/** The full view has three screens. The jay and the wordmark lead back to the first. */
 type Screen = "recordings" | "tips" | "settings";
 function setScreen(screen: Screen) {
   if (screen !== "recordings") pausePlayer();
@@ -43,8 +43,12 @@ function setScreen(screen: Screen) {
   el("screen-tips").hidden = screen !== "tips";
   el("screen-settings").hidden = screen !== "settings";
   for (const button of document.querySelectorAll<HTMLElement>("[data-screen]")) {
-    button.classList.toggle("bg-brand-light", button.dataset.screen === screen);
+    const on = button.dataset.screen === screen;
+    button.classList.toggle("bg-brand", on);
+    button.classList.toggle("text-cloud", on);
+    button.classList.toggle("text-mist", !on);
   }
+  if (screen === "recordings") showHome();
   if (screen === "tips") void loadTips();
   if (screen === "settings") void loadTranscriptSettings();
 }
@@ -70,15 +74,18 @@ const FORMATS = [
 function setStatus(text: string, recording: boolean) {
   setText("status", text);
   for (const dot of all("dot")) {
-    dot.classList.toggle("bg-recording", recording);
+    dot.classList.toggle("bg-alarm", recording);
     dot.classList.toggle("animate-pulse", recording);
     dot.classList.toggle("bg-current", !recording);
     dot.classList.toggle("opacity-40", !recording);
   }
+  setText("toggle-label", recording ? "Stop" : "Record");
+  // Gold with navy words invites a press. Red with white words means it is running.
   for (const toggle of all("toggle")) {
-    toggle.textContent = recording ? "Stop" : "Record";
     toggle.classList.toggle("bg-recording", recording);
-    toggle.classList.toggle("bg-brand", !recording);
+    toggle.classList.toggle("text-white", recording);
+    toggle.classList.toggle("bg-gold", !recording);
+    toggle.classList.toggle("text-brand-deep", !recording);
   }
 }
 
@@ -235,7 +242,7 @@ async function stop() {
   const bytes = await api.finishFile((Date.now() - startedAt) / 1000);
   setMeter("mic", 0);
   setMeter("others", 0);
-  setNote(`Saved ${(bytes / 1_000_000).toFixed(1)} MB. Press Open to watch it.`);
+  setNote(bytes > 0 ? "Saved. It is first in the list." : "Nothing was saved.");
   await loadHistory(true);
   setStatus("Ready", false);
   await setTip(false);
@@ -291,6 +298,7 @@ all("quit").forEach((button) => button.addEventListener("click", () => void quit
 for (const button of document.querySelectorAll<HTMLElement>("[data-screen]")) {
   button.addEventListener("click", () => setScreen((button.dataset.screen ?? "recordings") as Screen));
 }
+el("go-home").addEventListener("click", () => setScreen("recordings"));
 
 const autoRecord = el<HTMLInputElement>("auto-record");
 autoRecord.addEventListener("change", () => void api.setAutoRecord(autoRecord.checked));

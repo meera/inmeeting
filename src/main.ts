@@ -43,7 +43,8 @@ function openPage(current: BrowserWindow | null, page: string, width: number, he
 
 // The app is one window with two views. It is frameless and see-through, so the small
 // view can be a floating card. The page paints its own background in the full view.
-const SMALL = { width: 400, height: 190 };
+// Tall enough for the whole card: its buttons were cut off at 190.
+const SMALL = { width: 400, height: 216 };
 const FULL = { width: 1100, height: 720 };
 
 function createMain() {
@@ -300,7 +301,6 @@ ipcMain.handle("transcript-mixed", (_event, id: string, pcm: ArrayBuffer) => {
 ipcMain.handle("transcript-stop", (_event, id: string) => stopTranscript(id));
 ipcMain.handle("transcript-get", (_event, id: string) => readTranscript(id)?.segments ?? null);
 ipcMain.handle("copy-text", (_event, text: string) => clipboard.writeText(String(text)));
-
 // In a saved file the speaker tags become the names the screen shows.
 const named = (text: string) => text.replaceAll("SPEAKER_00", "You").replaceAll("SPEAKER_01", "Others");
 ipcMain.handle("transcript-save", async (_event, id: string) => {

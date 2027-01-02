@@ -35,14 +35,6 @@ function clock(seconds: number) {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${String(m).padStart(2, "0")}:${s}`;
 }
 
-/** The short word shown next to a recording's length in the list. */
-export function transcriptWord(state: TranscriptState) {
-  if (state.state === "done") return "Transcript";
-  if (state.state === "working") return "Writing transcript";
-  if (state.state === "waiting") return "Transcript waiting";
-  return "";
-}
-
 function drawLines() {
   const wanted = search.value.trim().toLowerCase();
   current = -1;
@@ -50,22 +42,22 @@ function drawLines() {
     ...segments.flatMap((segment, index) => {
       if (wanted && !segment.text.toLowerCase().includes(wanted)) return [];
       const button = document.createElement("button");
-      button.className = "flex w-full gap-3 rounded-lg p-2 text-left text-base hover:bg-brand-light/60";
+      button.className = "block w-full rounded-[10px] border border-transparent px-3 py-2.5 text-left text-base leading-relaxed hover:bg-brand/60";
       button.dataset.index = String(index);
-      // The time is only a marker: small, and close to the words it marks.
-      const time = document.createElement("span");
-      time.className = "w-11 shrink-0 pt-1 text-xs tabular-nums text-ink-soft";
-      time.textContent = clock(segment.start);
-      const text = document.createElement("span");
-      text.className = "min-w-0 flex-1";
+      // The speaker and a small time on one line, then the words at full width.
+      const head = document.createElement("span");
+      head.className = "mb-0.5 flex items-baseline gap-2 text-[13px] font-bold";
       if (segment.speaker) {
         const who = document.createElement("span");
-        who.className = `block text-sm font-bold ${segment.speaker === "SPEAKER_00" ? "text-jay" : "text-brass-deep"}`;
+        who.className = segment.speaker === "SPEAKER_00" ? "text-jay-light" : "text-gold";
         who.textContent = speakerName(segment.speaker);
-        text.append(who);
+        head.append(who);
       }
-      text.append(segment.text);
-      button.append(time, text);
+      const time = document.createElement("span");
+      time.className = "text-xs font-normal tabular-nums text-mist";
+      time.textContent = clock(segment.start);
+      head.append(time);
+      button.append(head, segment.text);
       button.addEventListener("click", () => {
         video.currentTime = segment.start;
         void video.play();
@@ -87,7 +79,10 @@ function follow() {
   current = index;
   for (const button of lines.querySelectorAll<HTMLElement>("button")) {
     const on = Number(button.dataset.index) === index;
-    button.classList.toggle("bg-brand-light", on);
+    // The line being spoken: a lighter box all around, never a stripe on one side.
+    button.classList.toggle("bg-brand", on);
+    button.classList.toggle("border-navy-line", on);
+    button.classList.toggle("border-transparent", !on);
     if (on && !video.paused) button.scrollIntoView({ block: "nearest" });
   }
 }
@@ -101,7 +96,7 @@ async function draw() {
   write.hidden = done || busy || shown.missing;
   stop.hidden = !busy;
   bar.hidden = state !== "working";
-  box.classList.toggle("flex-[2]", done);
+  box.classList.toggle("flex-[3]", done);
   bar.value = totalSeconds > 0 ? doneSeconds / totalSeconds : 0;
 
   if (!done) {

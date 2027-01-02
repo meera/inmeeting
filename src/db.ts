@@ -229,6 +229,7 @@ export function listRecordings(): Omit<Recording, "transcript">[] {
       posterUrl: image("poster.jpg"),
       thumbUrl: image("thumb.jpg"),
       sizeBytes: r.size_bytes,
+      createdAt: r.created_at,
       durationSeconds: r.duration_seconds,
       missing: !existsSync(join(folder, r.file_name)),
       kind: typeOf(r.file_name).startsWith("audio") ? ("audio" as const) : ("video" as const),

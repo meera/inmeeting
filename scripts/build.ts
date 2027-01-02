@@ -26,7 +26,7 @@ await Promise.all([
 
 execFileSync("pnpm", ["exec", "tailwindcss", "-i", "src/styles.css", "-o", "dist/styles.css", "--minify"], { stdio: "inherit" });
 for (const page of ["index", "tip", "pledge"]) copyFileSync(`src/${page}.html`, `dist/${page}.html`);
-for (const image of ["icon.png", "mark.svg"]) copyFileSync(`assets/${image}`, `dist/${image}`);
+for (const image of ["icon.png", "mark.svg", "jay-closeup.png"]) copyFileSync(`assets/${image}`, `dist/${image}`);
 // The sound capture script runs on the sound thread, and the silence detector is a small model.
 copyFileSync("src/pcm-worklet.js", "dist/pcm-worklet.js");
 copyFileSync("assets/silero_vad.onnx", "dist/silero_vad.onnx");

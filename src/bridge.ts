@@ -14,6 +14,8 @@ export type Recording = {
   posterUrl: string | null;
   thumbUrl: string | null;
   sizeBytes: number;
+  /** When it was recorded or added, as an ISO date. */
+  createdAt: string;
   /** Unknown for a recording that was imported and never played. */
   durationSeconds: number | null;
   /** True when the file is no longer where the app saved it. */
